@@ -10,6 +10,7 @@ player's own machine; the diagnostics can be shared without sharing its bytes.
 
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
 
@@ -94,11 +95,15 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument('iso', type=Path, help='local ISO image of your own PS2 disc')
     p.add_argument('--hash-iso', action='store_true', help='also stream/hash the whole ISO (slower)')
+    p.add_argument('--json', action='store_true', dest='as_json', help='print machine-readable JSON')
     args = p.parse_args(argv)
     try:
         info = identify(args.iso, args.hash_iso)
     except (OSError, ValueError) as error:
         p.error(str(error))
+    if args.as_json:
+        print(json.dumps(info, indent=2, ensure_ascii=False))
+        return 0
     print('Downhill PS2 disc metadata (no game data extracted)')
     print('Boot serial:   ' + info['serial'])
     print('Release:       ' + info['region'])
