@@ -715,9 +715,9 @@ static void project(uint32_t w, uint32_t h, int screen)
 static void texture_matrix(float su, float sv, float tu, float tv)
 {
     const float values[4] = {su, sv, tu, tv};
+    use_program(program);   /* also refreshes the projection uniform after a surface change */
     if (ring_texmat_valid && !memcmp(ring_texmat, values, sizeof values)) return;
     const float m[16] = {su, 0, 0, tu, 0, sv, 0, tv, 0, 0, 1, 0, 0, 0, 0, 1};
-    use_program(program);
     matrix(u_texmat, m);
     memcpy(ring_texmat, values, sizeof values);
     ring_texmat_valid = 1;
