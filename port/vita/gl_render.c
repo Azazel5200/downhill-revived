@@ -73,8 +73,8 @@ static struct {
     GLenum depth_func, blend_op, blend_src, blend_dst;
 } gls;
 static int gl_timers = -1;
-static int ring_test_valid, ring_cut_valid, ring_env_valid;
-static float ring_test_value, ring_cut_value, ring_env_value;
+static int ring_test_valid, ring_cut_valid, ring_env_valid, ring_texmat_valid;
+static float ring_test_value, ring_cut_value, ring_env_value, ring_texmat[4];
 static struct { uint32_t draws, conversions, zreads, alpha, meshes, gpu, bound_self, highlight, no_room; } counts;
 
 static void gl_state_reset(void)
@@ -86,7 +86,7 @@ static void gl_state_reset(void)
     gls.depth_test = gls.depth_mask = gls.blend = gls.color_mask = gls.cull = -1;
     gls.depth_func = gls.blend_op = gls.blend_src = gls.blend_dst = 0;
     mesh.valid = mesh_opaque.valid = skin.valid = skin_opaque.valid = scene_fog_valid = 0;
-    ring_test_valid = ring_cut_valid = ring_env_valid = 0;
+    ring_test_valid = ring_cut_valid = ring_env_valid = ring_texmat_valid = 0;
     mesh.last_skin = mesh_opaque.last_skin = skin.last_skin = skin_opaque.last_skin = NULL;
 }
 static void use_program(GLuint p)
@@ -714,9 +714,13 @@ static void project(uint32_t w, uint32_t h, int screen)
 }
 static void texture_matrix(float su, float sv, float tu, float tv)
 {
+    const float values[4] = {su, sv, tu, tv};
+    if (ring_texmat_valid && !memcmp(ring_texmat, values, sizeof values)) return;
     const float m[16] = {su, 0, 0, tu, 0, sv, 0, tv, 0, 0, 1, 0, 0, 0, 0, 1};
     use_program(program);
     matrix(u_texmat, m);
+    memcpy(ring_texmat, values, sizeof values);
+    ring_texmat_valid = 1;
 }
 
 /* The bound texture, its part (u0, v0)-(u1, v1) over (x0, y0)-(x1, y1): as it is (env 4), or its green as the alpha (env 8). */
