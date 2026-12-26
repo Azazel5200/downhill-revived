@@ -64,6 +64,7 @@ Out of scope: the GXM renderer itself, online modes, frame-rate tuning, VPK rele
   `game` 66-77 ms (41-43 ms finish), `vu` 55-67 ms, `gs` 26-39 ms, `gl draw` 15-23 ms, `sound` 32-45 ms (14.6-17.8 ms
   quiet), GL memory steady at 120-125 of 155 MiB (0 `[VMEM-bound]`, `error 0`, `0 changed, 0 wrong`); Round 4 timed in
   Vita3K and ready for retail Vita measurement.
+- [x] 2026-12-25: the Vita native renderer now caches each mesh shader's 4x4 object matrix and skips the uniform upload when the matrix is unchanged; this is a CPU-side optimization only and does not change pixels or game state.
 - [ ] Alpha uploads and page conversions of the native renderer are not drawn, but for the dust's (below); colours differ
   in places.
 - [ ] A race in Vita3K, then on the console with times per thread; GO or NO-GO for 30 FPS.
