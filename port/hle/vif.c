@@ -1140,6 +1140,32 @@ static void vif_words(Vif *v, const uint32_t *words, uint32_t n)
             if (!code && !watched) continue;
 #if defined(__vita__) && !defined(DHD_VIF0_ONLY)
             if (__builtin_expect(block_record.on, 0)) block_record.at = i - 1;
+            /* Most codes: an UNPACK with all its data here. command() and the steps below, without their tests. */
+            if ((code & 0x60000000) == 0x60000000 && !watched) {
+                const uint32_t unpack = code >> 24 & 0x7F, num = (code >> 16 & 0xFF) ? code >> 16 & 0xFF : 256;
+                v->code = code;
+                v->addr = (code & 0x3FF) + (code & 0x8000 ? v->tops : 0);
+                v->have = v->written = v->buf_words = v->bit = 0;
+                if (block_record.on | owed_live) block_unpack(v, unpack, num);
+                if (num <= 4 && v->wl == 1 && !v->mode && (v->addr & 1023) + (num - 1) * v->cl < 1024) {
+                    const uint32_t used = unpack_small((uint32_t *)data_mem(1) + (v->addr & 1023) * 4, v->cl * 4, unpack,
+                                                       code & 0x4000, v->mask, words + i, n - i, num);
+                    if (used) {
+                        v->written = num;
+                        v->addr += num * v->cl;
+                        v->have = used;
+                        i += used;
+                        continue;
+                    }
+                }
+                const uint32_t all = unpack_words(v, unpack, num);
+                if (all && all <= n - i) {
+                    unpack_run(v, words + i, all);
+                    v->have = all;
+                    i += all;
+                } else v->need = all;
+                continue;
+            }
 #endif
             v->need = command(v, code, watched);
             continue;
