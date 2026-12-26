@@ -77,6 +77,8 @@ class Iso:
         left = size
         while left:
             chunk = self.f.read(min(left, 1 << 22))
+            if not chunk:
+                raise ValueError(f'Truncated ISO member: {name}')
             h.update(chunk)
             left -= len(chunk)
         return h.hexdigest()
