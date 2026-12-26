@@ -4,7 +4,7 @@
    constants (matrix, texture registers) that the loops' setups and the batches' headers read. A rider's block has its
    pass too: the pose is kept with it (mesh_static.inc) and its bones come in a transfer of their own. What else it would
    have left in VU1's memory is owed: made from the game's copy of the block when a program that may read it runs.
-   DHD_VITA_BY_ADDRESS=0: every block copied into the queue. DHD_VITA_BLOCKS=0: off; 2: unpacks all the same and compares every batch's key. */
+   DHD_VITA_BY_ADDRESS=0: every block copied into the queue. DHD_VITA_BLOCKS=0: off (default, pending fidelity validation); 1: experimental reuse; 2: unpacks all the same and compares every batch's key. */
 enum { BLOCK_SETS = 2048, BLOCK_WAYS = 8, BLOCK_KEPT = 8192, BLOCK_RUNS = 49152, BLOCK_LOWS = 49152, BLOCK_LEAST = 64, BLOCK_OWED = 16, BLOCK_AGAIN = 64,
        BLOCK_LOW = 181, BLOCK_HIGH = 996 };   /* the pool and the batches: no setup program reads there */
 typedef struct {
@@ -366,7 +366,7 @@ static int block_feed(Vif *v, const uint32_t *words, uint32_t n)
 static int block_look(Vif *v, const uint32_t *words, uint32_t n)
 {
     static unsigned emptied;
-    if (block_mode < 0) { const char *s = getenv("DHD_VITA_BLOCKS"); block_mode = s ? atoi(s) : 1; }
+    if (block_mode < 0) { const char *s = getenv("DHD_VITA_BLOCKS"); block_mode = s ? atoi(s) : 0; }
     const int on = block_mode;
     if (!v->need || (v->code >> 24 & 0x60) == 0x60) vita_block_counts[3] += n;   /* not textures and programs */
     if (!on || n < BLOCK_LEAST || v->need || !vif_block_source || mesh.state != MESH_ON || mesh.mode != MESH_SKIP) return 0;
