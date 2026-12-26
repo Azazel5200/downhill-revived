@@ -69,6 +69,7 @@ Out of scope: the GXM renderer itself, online modes, frame-rate tuning, VPK rele
 - [x] 2026-12-25: repeated texture matrices are cached as well; the four parameters are compared before updating the ring program's 4x4 uniform.
 - [x] 2026-12-25: the Vita settings comment now records that `DHD_FPS=60` can be selected in `vita.txt` for a measured experiment; the safe default remains 30 until hardware profiling proves otherwise.
 - [x] 2026-12-25: the disc probe now supports `--json`, allowing the later European-core tooling to consume serial, PAL mode, boot hash and file counts without parsing human text. Its synthetic regression suite now covers that JSON path as well.
+- [x] 2026-12-26: el modo de reutilización de bloques VIF queda desactivado por defecto (DHD_VITA_BLOCKS=0) mientras se valida fidelidad en hardware; los modos experimentales 1/2 siguen disponibles solo de forma explícita.
 - [ ] Alpha uploads and page conversions of the native renderer are not drawn, but for the dust's (below); colours differ
   in places.
 - [ ] A race in Vita3K, then on the console with times per thread; GO or NO-GO for 30 FPS.
