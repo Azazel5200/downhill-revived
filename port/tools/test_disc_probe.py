@@ -75,6 +75,17 @@ class DiscProbeTests(unittest.TestCase):
         self.assertIn('Upstream USA game core', info['support'])
         self.assertIn('experimental', info['support'])
 
+    def test_sha1_rejects_truncated_member(self):
+        from release_compare import Iso
+        payload, _ = self.set_disc()
+        self.path.write_bytes(payload[:21 * SECTOR + 4])
+        image = Iso(self.path)
+        try:
+            with self.assertRaisesRegex(ValueError, 'Truncated ISO member'):
+                image.sha1('SLES_522.02')
+        finally:
+            image.f.close()
+
     def test_full_iso_hash_is_opt_in(self):
         payload, _ = self.set_disc()
         self.assertEqual(identify(self.path, hash_iso=True)['iso_sha256'],
