@@ -79,6 +79,30 @@ def summary(times: list[dict[str, float]], cpus: list[dict[str, float]]) -> dict
     return result
 
 
+def compare(optimized: dict[str, object], baseline: dict[str, object]) -> dict[str, object]:
+    """Return optimized minus baseline deltas; positive FPS is good, positive ms is worse."""
+    opt_fps = optimized["fps"]
+    base_fps = baseline["fps"]
+    result: dict[str, object] = {
+        "fps_delta": {
+            key: opt_fps[key] - base_fps[key]
+            for key in ("min", "mediana", "promedio", "max")
+        },
+        "ms_por_etapa_delta": {
+            key: optimized["ms_por_etapa_promedio"][key] - baseline["ms_por_etapa_promedio"][key]
+            for key in optimized["ms_por_etapa_promedio"]
+        },
+        "memoria_gl_delta_mib": optimized["memoria_gl_mib"]["max_usada"] - baseline["memoria_gl_mib"]["max_usada"],
+    }
+    if optimized.get("cpu_ms_promedio") and baseline.get("cpu_ms_promedio"):
+        result["cpu_ms_delta"] = {
+            key: optimized["cpu_ms_promedio"][key] - baseline["cpu_ms_promedio"][key]
+            for key in optimized["cpu_ms_promedio"]
+            if key in baseline["cpu_ms_promedio"]
+        }
+    return result
+
+
 def print_report(result: dict[str, object]) -> None:
     fps = result["fps"]
     print(f"Muestras: {result['muestras']}")
@@ -96,14 +120,31 @@ def print_report(result: dict[str, object]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("log", type=Path)
+    parser.add_argument("log", type=Path, help="log de la versión medida")
+    parser.add_argument("--compare", type=Path, metavar="BASE", help="comparar contra el log base")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args()
     result = summary(*read_samples(args.log))
+    baseline = summary(*read_samples(args.compare)) if args.compare else None
     if args.as_json:
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        output = {"medido": result}
+        if baseline:
+            output["base"] = baseline
+            output["delta_medido_menos_base"] = compare(result, baseline)
+        print(json.dumps(output, indent=2, ensure_ascii=False))
     else:
         print_report(result)
+        if baseline:
+            delta = compare(result, baseline)
+            print("\\nComparación contra base (medido - base):")
+            print(f"  FPS mediana: {delta['fps_delta']['mediana']:+.1f}")
+            for name, value in delta["ms_por_etapa_delta"].items():
+                print(f"  {name}: {value:+.1f} ms/picture")
+            print(f"  Memoria GL máxima: {delta['memoria_gl_delta_mib']:+.0f} MiB")
+            if delta.get("cpu_ms_delta"):
+                print("  CPU por hilo (ms/picture):")
+                for name, value in delta["cpu_ms_delta"].items():
+                    print(f"    {name}: {value:+.1f}")
     return 0
 
 
