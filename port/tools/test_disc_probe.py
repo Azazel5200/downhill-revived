@@ -106,6 +106,19 @@ class DiscProbeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'BOOT2 serial not found'):
             identify(self.path)
 
+    def test_cli_can_emit_json_metadata(self):
+        import contextlib
+        import json
+        from io import StringIO
+        self.set_disc()
+        out = StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main([str(self.path), '--json']), 0)
+        result = json.loads(out.getvalue())
+        self.assertEqual(result['serial'], 'SLES_522.02')
+        self.assertEqual(result['video_mode'], 'PAL')
+        self.assertNotIn('payload', result)
+
     def test_invalid_iso_is_rejected(self):
         self.path.write_bytes(b'not a PS2 disc')
         with self.assertRaisesRegex(ValueError, 'ISO 9660'):
