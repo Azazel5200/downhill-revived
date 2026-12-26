@@ -1,0 +1,40 @@
+name: Vita preflight
+
+on:
+  push:
+    branches:
+      - azazel/integracion-vita
+      - azazel/herramienta-medicion-vita
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-preflight:
+    name: Static Vita preflight
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Compile Python tools
+        run: python -m py_compile port/vita/perf_report.py port/vita/test_perf_report.py
+
+      - name: Run measurement parser tests
+        run: python -m unittest port/vita/test_perf_report.py -v
+
+      - name: Verify fidelity-safe block default
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          text = Path("port/vita/mesh_blocks.inc").read_text()
+          expected = 'block_mode = s ? atoi(s) : 0;'
+          if expected not in text:
+              raise SystemExit("DHD_VITA_BLOCKS no está en modo seguro por defecto")
+          PY
