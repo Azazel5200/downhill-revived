@@ -58,7 +58,7 @@ struct MeshShader {
     GLint wvp, box, texmat, place, fog, by, add, look, cut, test, fog_colour, object, tint, shift, light, lamp, base, shine, bones;
     uint32_t wvp_gen;
     int valid, opaque;
-    float c_box[4], c_texmat[4], c_place[4], c_fog[4], c_by[4], c_add[4], c_look[2], c_fog_colour[4], c_tint[4], c_shift[2], c_test, c_cut;
+    float c_box[4], c_texmat[4], c_place[4], c_fog[4], c_by[4], c_add[4], c_look[2], c_fog_colour[4], c_tint[4], c_shift[2], c_object[16], c_test, c_cut;
     const GsMeshSkin *last_skin;
 };
 static struct MeshShader mesh, mesh_opaque, skin, skin_opaque;
@@ -968,7 +968,10 @@ static void draw_mesh(const DhdrCommand *c, uint32_t base, const float box[4], c
     }
     static const float as_they_are[22] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0};
     const float *object = k->flags & F_STATIC ? k->object : as_they_are;
-    glUniform4fv(s->object, 4, object);
+    if (!s->valid || memcmp(s->c_object, object, sizeof s->c_object)) {
+        glUniform4fv(s->object, 4, object);
+        memcpy(s->c_object, object, sizeof s->c_object);
+    }
     const float *tint = posed ? posed->tint : object + 16;
     U4(tint, c_tint, tint);
     U2(shift, c_shift, object + 20);
