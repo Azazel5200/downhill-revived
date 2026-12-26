@@ -136,7 +136,7 @@ def main() -> int:
         print_report(result)
         if baseline:
             delta = compare(result, baseline)
-            print("\\nComparación contra base (medido - base):")
+            print("\nComparación contra base (medido - base):")
             print(f"  FPS mediana: {delta['fps_delta']['mediana']:+.1f}")
             for name, value in delta["ms_por_etapa_delta"].items():
                 print(f"  {name}: {value:+.1f} ms/picture")
