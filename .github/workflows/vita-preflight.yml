@@ -27,7 +27,7 @@ jobs:
         run: python -m py_compile port/vita/perf_report.py port/vita/test_perf_report.py
 
       - name: Run measurement parser tests
-        run: python -m unittest port/vita/test_perf_report.py -v
+        run: python -m unittest discover -s port/vita -p 'test_*.py' -v
 
       - name: Verify fidelity-safe block default
         run: |
