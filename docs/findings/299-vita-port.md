@@ -520,6 +520,32 @@ Out of scope: the GXM renderer itself, online modes, frame-rate tuning, VPK rele
   Mount & Blade: Warband Vita (looked at, no code taken) has no anti-aliasing either: it draws at the screen's own 960 x 544.
 - `test_runtime.py`'s `ps2asm` test exits 1 on this Mac, at commit 8b23ff89 as well as with Round 6. Cause unknown.
 
+
+## Selección de pista de estrés
+
+Decisión del proyecto, 2026-12-26: la primera pista de validación completa será **Mt. Imasaki (Japón) –
+Technical Downhill (TD)**.
+
+Se elige como prueba de integración, no solo por dificultad jugable. La documentación del juego describe
+en esta locación tramos técnicos estrechos, mal clima, muchos turistas, edificios de oficinas y zonas de
+baños termales. Eso concentra en una sola prueba clima/niebla, NPCs, colisiones, transiciones
+exterior-interior, agua/vapor, geometría densa y rutas estrechas. Si el port arranca y permite jugar
+esta pista sin perder estado, el resto de las locaciones tendrá una base mucho más sólida.
+
+**Pistas de control posteriores:**
+
+- **Salt City TD**: segunda prueba para iluminación nocturna, edificios, estructuras urbanas y streaming.
+- **Mt. Quintanardo TD**: prueba de dificultad y rutas; se considera posiblemente la más exigente para
+  el jugador, pero no necesariamente la más compleja para el motor.
+
+La pista no se declarará integrada por mostrar el menú: debe cargar la carrera, dibujar el primer tramo,
+mantener audio/controles, completar una sección con rivales y terminar sin corrupción de memoria ni
+diferencias de estado no explicadas. La medición usará el mismo `dhd.log`, comparación de FPS,
+frametime, memoria, VU1, GS y contadores VIF.
+
+Referencia externa consultada: manual de Downhill Domination, páginas de locaciones y descripción de
+Mt. Imasaki; reseñas que distinguen Technical Downhill como el tipo más exigente.
+
 ## Result
 
 Filled in at the merge.
