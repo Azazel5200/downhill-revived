@@ -66,6 +66,7 @@ Out of scope: the GXM renderer itself, online modes, frame-rate tuning, VPK rele
   Vita3K and ready for retail Vita measurement.
 - [x] 2026-12-25: the Vita native renderer now caches each mesh shader's 4x4 object matrix and skips the uniform upload when the matrix is unchanged; this is a CPU-side optimization only and does not change pixels or game state.
 - [x] 2026-12-25: the renderer also caches the ring program's alpha-test and texture-environment uniforms, avoiding repeated GPU state uploads when consecutive draws reuse the same values.
+- [x] 2026-12-25: the Vita settings comment now records that `DHD_FPS=60` can be selected in `vita.txt` for a measured experiment; the safe default remains 30 until hardware profiling proves otherwise.
 - [ ] Alpha uploads and page conversions of the native renderer are not drawn, but for the dust's (below); colours differ
   in places.
 - [ ] A race in Vita3K, then on the console with times per thread; GO or NO-GO for 30 FPS.
