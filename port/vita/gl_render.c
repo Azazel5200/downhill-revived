@@ -73,6 +73,8 @@ static struct {
     GLenum depth_func, blend_op, blend_src, blend_dst;
 } gls;
 static int gl_timers = -1;
+static int ring_test_valid, ring_cut_valid, ring_env_valid;
+static float ring_test_value, ring_cut_value, ring_env_value;
 static struct { uint32_t draws, conversions, zreads, alpha, meshes, gpu, bound_self, highlight, no_room; } counts;
 
 static void gl_state_reset(void)
@@ -84,6 +86,7 @@ static void gl_state_reset(void)
     gls.depth_test = gls.depth_mask = gls.blend = gls.color_mask = gls.cull = -1;
     gls.depth_func = gls.blend_op = gls.blend_src = gls.blend_dst = 0;
     mesh.valid = mesh_opaque.valid = skin.valid = skin_opaque.valid = scene_fog_valid = 0;
+    ring_test_valid = ring_cut_valid = ring_env_valid = 0;
     mesh.last_skin = mesh_opaque.last_skin = skin.last_skin = skin_opaque.last_skin = NULL;
 }
 static void use_program(GLuint p)
@@ -717,6 +720,34 @@ static void texture_matrix(float su, float sv, float tu, float tv)
 }
 
 /* The bound texture, its part (u0, v0)-(u1, v1) over (x0, y0)-(x1, y1): as it is (env 4), or its green as the alpha (env 8). */
+static void ring_test(float value)
+{
+    use_program(program);
+    if (!ring_test_valid || ring_test_value != value) {
+        glUniform1f(u_test, value);
+        ring_test_value = value;
+        ring_test_valid = 1;
+    }
+}
+static void ring_cut(float value)
+{
+    use_program(program);
+    if (!ring_cut_valid || ring_cut_value != value) {
+        glUniform1f(u_cut, value);
+        ring_cut_value = value;
+        ring_cut_valid = 1;
+    }
+}
+static void ring_env(float value)
+{
+    use_program(program);
+    if (!ring_env_valid || ring_env_value != value) {
+        glUniform1f(u_env, value);
+        ring_env_value = value;
+        ring_env_valid = 1;
+    }
+}
+
 static void copy_as(float env, int mask, float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1)
 {
     const Corner q[6] = {{x0, y0, 0, 1, u0, v0, 1, 1, 1, 1, 1}, {x1, y0, 0, 1, u1, v0, 1, 1, 1, 1, 1}, {x0, y1, 0, 1, u0, v1, 1, 1, 1, 1, 1},
@@ -725,7 +756,7 @@ static void copy_as(float env, int mask, float x0, float y0, float x1, float y1,
     set_blend(0, 0, 0, 0);
     set_depth(0, 0, 0);
     set_color_mask(mask);
-    glUniform1f(u_test, 7); glUniform1f(u_env, env);
+    ring_test(7); ring_env(env);
     draw_quad(q);
 }
 static void copy_quad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1)
@@ -763,7 +794,7 @@ static void fill(uint32_t w, uint32_t h, float grey, float alpha, int depth)
     set_color_mask(15);
     if (depth) set_depth(1, GL_ALWAYS, 1);
     else set_depth(0, 0, 0);
-    glUniform1f(u_test, 7); glUniform1f(u_env, 0);
+    ring_test(7); ring_env(0);
     draw_quad(q);
 }
 
@@ -852,7 +883,7 @@ static void alpha_test(const DhdrNativeConstants *k, float unit)
 {
     float v[2];
     alpha_values(k, unit, v);
-    glUniform1f(u_test, v[0]); glUniform1f(u_cut, v[1]);
+    ring_test(v[0]); ring_cut(v[1]);
 }
 
 static float clamp1(float x) { return x > 1 ? 1 : x < 0 ? 0 : x; }
@@ -1524,9 +1555,9 @@ static void draw(const DhdrPicture *p, const DhdrCommand *c, const uint32_t *ind
         draw_mesh(c, emulated ? raw_base[c - p->commands] : 0, box, uv, scale, move, as_colour, tests);
     } else {
         texture_matrix(su, sv, tu, tv);
-        if (fixed) glUniform1f(u_test, 7);
+        if (fixed) ring_test(7);
         else alpha_test(k, unit);
-        glUniform1f(u_env, 0);
+        ring_env(0);
         if (fogs) scene_fog(k->fog);
         draw_corners(corners, index_first, triangles);
     }
