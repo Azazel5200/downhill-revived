@@ -556,6 +556,25 @@ __attribute__((noinline)) static void vu1_diag_init(void)
 }
 #endif
 
+#if defined(__vita__) && defined(DHD_BUILD_VU1C) && !defined(DHD_VIF0_ONLY)
+int vita_vu1c_run(int b, unsigned addr, ps2_cpu *c, unsigned top, unsigned itop, ps2_vu_kick_fn kick, void *opaque);
+static int vita_vu1_dispatch(const Vif *v, uint32_t addr)
+{
+    static int enabled = -1;
+    if (enabled < 0) {
+        const char *s = getenv("DHD_VU1C");
+        enabled = s && !strcmp(s, "1");
+    }
+    if (enabled) {
+        /* Each candidate verifies its exact package before touching state. */
+        int ran = vita_vu1c_run(0, addr, &vu1, v->top, v->itop, kick, NULL);
+        if (!ran) ran = vita_vu1c_run(1, addr, &vu1, v->top, v->itop, kick, NULL);
+        if (ran) return ran < 0; /* Never replay after a partially executed kick. */
+    }
+    return ps2_vu1_run(&vu1, addr, v->top, v->itop, kick, NULL);
+}
+#endif
+
 static void run_micro(Vif *v, uint32_t addr)
 {
 #if !defined(_WIN64) && !defined(__x86_64__) && !defined(__aarch64__) && !defined(__arm__)
@@ -631,7 +650,11 @@ static void run_micro(Vif *v, uint32_t addr)
         if (is_mscnt) blocks_settle();   /* a batch that left it owed (block_apart) and runs after all */
 #endif
         if (mesh.state == MESH_ON && !mesh_batch) mesh_emulated(addr, is_mscnt);
+#if defined(__vita__) && defined(DHD_BUILD_VU1C)
+        if (vita_vu1_dispatch(v, addr)) {
+#else
         if (ps2_vu1_run(&vu1, addr, v->top, v->itop, kick, NULL)) {
+#endif
             hle_log("vif1: microprogram at 0x%X failed\n", addr);
             if (vu1_diag_capture_failure) save_suspect("DHD_VU_CAPTURE_FAILURE", "failed");
         }
