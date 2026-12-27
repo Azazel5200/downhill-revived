@@ -70,5 +70,8 @@ VU1C float vu1c_ercpr(float p) { return p != 0 ? 1.0f / p : p; }
 /* The program at addr of overlay A, or B: 1 run, 0 not one of these (nothing touched), -1 a kick refused. */
 int vita_vu1c_run(int b, unsigned addr, ps2_cpu *c, unsigned top, unsigned itop, ps2_vu_kick_fn kick, void *opaque)
 {
+    /* Conservative first implementation: compare every call, including test buffers.
+       Version-based caching requires verified game-memory ownership. */
+    if (!c || !vu1c_matches(b, c->vu0_code)) return 0;
     return vu1c_dispatch(b, addr, c, top, itop, kick, opaque);
 }
