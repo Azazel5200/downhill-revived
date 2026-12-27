@@ -53,6 +53,11 @@ def main():
     arm = ROOT / "build/vita/arm"
     subprocess.run([sys.executable, str(ROOT / "port/vita/build_arm.py")], check=True)
     from build_arm import ARM, profile_flags
+    vu1c_enabled = os.environ.get("DHD_BUILD_VU1C", "0") == "1"
+    if vu1c_enabled:
+        sys.path.insert(0, str(ROOT / "port/tools"))
+        import vu1c
+        vu1c.generate(ROOT / "build/wasm/vu1c.inc")
     wabt = pathlib.Path(env["WABT_DIR"])
     runtime = wabt / "share/wabt/wasm2c"
     includes = [prepared, wabt / "include", runtime, *(ROOT / d for d in (
@@ -90,10 +95,13 @@ def main():
         o = OUT / "obj" / ((str(source.relative_to(ROOT)) if source.is_relative_to(ROOT) else source.name).replace("/", "_") + ".o")
         merged = source.is_relative_to(ROOT) and str(source.relative_to(ROOT)) in HOT_HOST
         (hot if merged else objects).append(str(o))
-        lines += [f"build {o}: {'chunk' if source.parent.name == 'chunks' else 'cc'} {source}", f"  opt = {opt}"]
+        extra_dep = f" | {ROOT}/build/wasm/vu1c.inc" if vu1c_enabled and source.name == "vu1_native.c" else ""
+        lines += [f"build {o}: {'chunk' if source.parent.name == 'chunks' else 'cc'} {source}{extra_dep}", f"  opt = {opt}"]
         if merged or source.name == "vu0_interp.c":
             # vu1_aot.inc stays at -O1 in vu0_interp.c (compile time); vu0_native and vu1_native compile at -O2
             opt_level = "-O1 -DPS2_VU1_NATIVE_EXTERNAL" if source.name == "vu0_interp.c" else "-O2 -flto -emit-llvm"
+            if vu1c_enabled and source.name == "vu1_native.c":
+                opt_level += " -DDHD_BUILD_VU1C=1"
             lines += [f"  cc = {env['CLANG']}", f"  opt = {opt_level} -fno-math-errno --target=armv7a-none-eabihf -fno-short-enums -femulated-tls -D__vita__ -include stdint.h "
                       f"-isystem {env['VITASDK']}/arm-vita-eabi/include -idirafter {ROOT}/build/wasm " + " ".join(profile_flags())]   # vu0_aot.inc
     lines += [f"build {OUT}/hot.o: merge {' '.join(hot)}", f"  cc = {env['CLANG']}"]
