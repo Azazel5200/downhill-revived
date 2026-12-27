@@ -19,6 +19,18 @@ MERGED = set()   # the units the race runs most, optimised as one (merge)
 PROFILE = ROOT / "port/vita/core.profdata"   # pgo_profile.py made it from a training version's race
 
 
+# Explicit opt-in for imported handwritten functions; original remains the reference.
+BY_HAND = {"func_0021B8A8": "scene_walk.c", "func_00213C08": "hit_mesh.c",
+           "func_00213658": "hit_triangle.c", "func_00220DA0": "light_at.c",
+           "func_0022B708": "particles.c", "func_0022B028": "particles_fade.c",
+           "func_002628A0": "curve_smooth.c", "func_002627A0": "curve_even.c"}
+def selected_hand():
+    names = {n.strip() for n in os.environ.get("DHD_ARM_HAND", "").split(",") if n.strip()}
+    if names - BY_HAND.keys():
+        raise ValueError("Unknown DHD_ARM_HAND: " + ", ".join(sorted(names - BY_HAND.keys())))
+    return names
+
+
 def profile_flags():
     """DHD_VITA_PGO: generate counts what runs (pgo.inc), off leaves the profile out."""
     mode = os.environ.get("DHD_VITA_PGO", "use")
@@ -164,7 +176,8 @@ def units():
     for p in sorted((WASM / "recomp").glob("*.c")):
         if ".abi." in p.name:
             continue
-        yield "recomp/" + p.name, p, base + ["-I", wasm.PORT_OUT + "/runtime", "-I", wasm.PORT_OUT + "/include", "-I", wasm.INC_OUT, "-I", wasm.SHIM], False
+        replacement = ROOT / "port/vita" / BY_HAND[p.stem] if p.stem in selected_hand() else p
+        yield "recomp/" + p.name, replacement, base + ["-I", wasm.PORT_OUT + "/runtime", "-I", wasm.PORT_OUT + "/include", "-I", wasm.INC_OUT, "-I", wasm.SHIM], False
     for name in ("intra.c", "thunks.c"):
         yield "abi/" + name, WASM / "abi" / name, base, False
     for u in wasm.MODULE_UNITS:
@@ -228,7 +241,8 @@ def main():
     prepared = max((p for p in ROOT.glob("build/host64-*") if (p / "chunks").is_dir()), key=lambda p: (p / "prepared.json").stat().st_mtime)
     TABLE = "\n".join(table(prepared)) + "\n"
     source = pathlib.Path(__file__).with_name("arm_pass.cpp")
-    key = hashlib.sha256(b"".join([" ".join(profile_flags()).encode(), PROFILE.read_bytes() if PROFILE.exists() else b"", pathlib.Path(__file__).read_bytes(), source.read_bytes(), TABLE.encode(), float_shim().encode(), (WASM / "dhd_core.wasm").read_bytes(),
+    key = hashlib.sha256(b"".join([" ".join(profile_flags()).encode(), PROFILE.read_bytes() if PROFILE.exists() else b"", pathlib.Path(__file__).read_bytes(), source.read_bytes(), TABLE.encode(), float_shim().encode(), ",".join(sorted(selected_hand())).encode(),
+                                   *((ROOT / "port/vita" / n).read_bytes() for n in sorted(set(BY_HAND.values()) | {"vec.h", "curve.h"})), (WASM / "dhd_core.wasm").read_bytes(),
                                    *(p.read_bytes() for p in sorted((pathlib.Path(wasm.PORT_OUT) / "runtime").glob("ps2asm*.[ch]")) + [pathlib.Path(wasm.PORT_OUT) / "runtime/recomp.h"]
                                      + sorted((WASM / "recomp").glob("*.c")))])).hexdigest()
     if (OUT / "key").exists() and (OUT / "key").read_text() == key:
