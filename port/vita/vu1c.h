@@ -67,11 +67,25 @@ VU1C float vu1c_ercpr(float p) { return p != 0 ? 1.0f / p : p; }
 
 #include "vu1c.inc"
 
+/* Cache only the canonical guest code. Test buffers are always compared. */
+static int vu1c_match_cached(int b, const uint8_t *code)
+{
+    static struct { const uint8_t *code; uint64_t version; int valid, match; } cache[2];
+    if (!code || b < 0 || b > 1) return 0;
+    if (!vu1_is_game_code(code)) return vu1c_matches(b, code);
+    if (!cache[b].valid || cache[b].code != code ||
+        cache[b].version != ps2_vu1_code_version) {
+        cache[b].match = vu1c_matches(b, code);
+        cache[b].code = code;
+        cache[b].version = ps2_vu1_code_version;
+        cache[b].valid = 1;
+    }
+    return cache[b].match;
+}
+
 /* The program at addr of overlay A, or B: 1 run, 0 not one of these (nothing touched), -1 a kick refused. */
 int vita_vu1c_run(int b, unsigned addr, ps2_cpu *c, unsigned top, unsigned itop, ps2_vu_kick_fn kick, void *opaque)
 {
-    /* Conservative first implementation: compare every call, including test buffers.
-       Version-based caching requires verified game-memory ownership. */
-    if (!c || !vu1c_matches(b, c->vu0_code)) return 0;
+    if (!c || !vu1c_match_cached(b, c->vu0_code)) return 0;
     return vu1c_dispatch(b, addr, c, top, itop, kick, opaque);
 }
