@@ -2,3 +2,7 @@
    (which stays at -O1 in vu0_interp.c so compile time stays short). */
 #define PS2_VU1_NATIVE_ONLY 1
 #include "../runtime/vu0_interp.c"
+
+#ifdef DHD_BUILD_VU1C
+#include "vu1c.h"
+#endif
