@@ -100,7 +100,7 @@ def main():
         if merged or source.name == "vu0_interp.c":
             # vu1_aot.inc stays at -O1 in vu0_interp.c (compile time); vu0_native and vu1_native compile at -O2
             opt_level = "-O1 -DPS2_VU1_NATIVE_EXTERNAL" if source.name == "vu0_interp.c" else "-O2 -flto -emit-llvm"
-            if vu1c_enabled and source.name == "vu1_native.c":
+            if vu1c_enabled and source.name in ("vu1_native.c", "vif.c"):
                 opt_level += " -DDHD_BUILD_VU1C=1"
             lines += [f"  cc = {env['CLANG']}", f"  opt = {opt_level} -fno-math-errno --target=armv7a-none-eabihf -fno-short-enums -femulated-tls -D__vita__ -include stdint.h "
                       f"-isystem {env['VITASDK']}/arm-vita-eabi/include -idirafter {ROOT}/build/wasm " + " ".join(profile_flags())]   # vu0_aot.inc
